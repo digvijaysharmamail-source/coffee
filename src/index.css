@@ -520,7 +520,7 @@ menu {
   position: absolute;
   left: calc(112 * var(--nu));
   top: calc(25 * var(--nu));
-  font-family: 'Newsreader', Georgia, serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-weight: 600;
   font-size: calc(31.6 * var(--nu));
   letter-spacing: -0.01em;
@@ -533,7 +533,7 @@ menu {
   position: absolute;
   left: 50%;
   top: calc(30.5 * var(--nu));
-  transform: translateX(calc(-174 * var(--nu)));
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: calc(44 * var(--nu));
@@ -542,7 +542,7 @@ menu {
 .nav .links a {
   font-family: Inter, system-ui, sans-serif;
   font-weight: 400;
-  font-size: calc(13.5 * var(--nu));
+  font-size: 16px;
   line-height: 1.2;
   text-decoration: none;
   opacity: 0.96;
@@ -991,7 +991,7 @@ html.lenis body {
 
 .lead {
   margin: 32px 0 0;
-  font-family: 'Newsreader', Georgia, serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-size: clamp(22px, 2.2vw, 28px);
   line-height: 1.35;
   color: var(--ink-d);
@@ -1111,7 +1111,7 @@ html.lenis body {
 }
 
 .about-media-tag strong {
-  font-family: 'Newsreader', Georgia, serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-weight: 600;
   font-size: 19px;
   color: var(--ink-d);
@@ -1524,7 +1524,7 @@ html.lenis body {
 }
 
 .journal-title {
-  font-family: 'Newsreader', Georgia, serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-weight: 600;
   font-size: clamp(22px, 2.2vw, 30px);
   line-height: 1.2;
@@ -1633,7 +1633,7 @@ html.lenis body {
 
 .contact-sent p {
   margin: 0;
-  font-family: 'Newsreader', Georgia, serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-size: 24px;
   color: var(--ink-d);
 }
@@ -1932,7 +1932,7 @@ html.lenis body {
 
 .steps-rail-end p {
   margin: 0;
-  font-family: 'Newsreader', Georgia, serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-size: clamp(26px, 2.4vw, 36px);
   line-height: 1.2;
   color: var(--ink-d);
@@ -2009,7 +2009,7 @@ html.lenis body {
 }
 
 .drawer-title {
-  font-family: 'Newsreader', Georgia, serif;
+  font-family: 'Figtree', system-ui, sans-serif;
   font-size: 20px;
   line-height: 28px;
   font-weight: 600;
