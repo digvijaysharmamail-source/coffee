@@ -14,12 +14,23 @@ import {
   type MotionValue,
   type Variants,
 } from 'motion/react';
-import { ArrowUpRight, Droplets, Snowflake, Sprout, Timer } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Clock,
+  Coffee,
+  Droplets,
+  Gift,
+  Snowflake,
+  Sprout,
+  Store,
+  Timer,
+} from 'lucide-react';
 import { SLIDES } from '../data/slides';
 import logo from '../assets/images/logo.png';
 import coldBrewImg from '../assets/images/blue-tokai-cold-brew.png';
 import coldCreamImg from '../assets/images/blue-tokai-cold-cream.png';
 import caramelDuskImg from '../assets/images/blue-tokai-caramel-dusk.png';
+import aboutImg from '../assets/images/about-night-brew.jpg';
 import brewVideo from '../assets/video/blue-coffee-drink.mp4';
 
 const PRODUCT_IMAGES: Record<string, string> = {
@@ -238,8 +249,8 @@ function AboutSection() {
     target: imgWrap,
     offset: ['start end', 'end start'],
   });
-  const imgY = useTransform(scrollYProgress, [0, 1], ['-12%', '12%']);
-  const imgScale = useTransform(scrollYProgress, [0, 0.5, 1], [1.25, 1.05, 1.1]);
+  const imgY = useTransform(scrollYProgress, [0, 1], ['-6%', '6%']);
+  const imgScale = useTransform(scrollYProgress, [0, 0.5, 1], [1.12, 1, 1.05]);
 
   return (
     <section id="our-story" className="home-section about">
@@ -300,7 +311,7 @@ function AboutSection() {
             }}
           >
           <motion.img
-            src={coldBrewImg}
+            src={aboutImg}
             alt="Blue Tokai Night Brew can beside an iced coffee"
             style={{ y: imgY, scale: imgScale }}
             loading="lazy"
@@ -335,12 +346,17 @@ function BrewFilm() {
   const inset = useTransform(p, [0, 0.55], [1, 0]);
   const clipPath = useTransform(
     inset,
-    (v) => `inset(${v * 24}% ${v * 30}% ${v * 24}% ${v * 30}% round ${16 + v * 24}px)`
+    // Window starts centred in the space below the fixed nav (shifted ~40px
+    // down) and grows to fill the whole screen.
+    (v) =>
+      `inset(calc(${v * 26}% + ${v * 40}px) ${v * 30}% calc(${v * 26}% - ${v * 40}px) ${
+        v * 30
+      }% round ${v * 28}px)`
   );
-  const videoScale = useTransform(p, [0, 0.6], [1.35, 1]);
-  const leftX = useTransform(p, [0, 0.55], ['0vw', '-38vw']);
-  const rightX = useTransform(p, [0, 0.55], ['0vw', '38vw']);
-  const lineOpacity = useTransform(p, [0.4, 0.6], [1, 0]);
+  const videoScale = useTransform(p, [0, 0.6], [1.06, 1]);
+  const leftX = useTransform(p, [0, 0.35], ['0vw', '-30vw']);
+  const rightX = useTransform(p, [0, 0.35], ['0vw', '30vw']);
+  const lineOpacity = useTransform(p, [0.12, 0.3], [1, 0]);
   const captionOpacity = useTransform(p, [0.55, 0.75], [0, 1]);
   const captionY = useTransform(p, [0.55, 0.8], [40, 0]);
   const shade = useTransform(p, [0.5, 0.8], [0, 0.45]);
@@ -594,10 +610,6 @@ function ProcessSection() {
           {STEPS.map((step, i) => (
             <StepCard key={step.title} step={step} i={i} />
           ))}
-          <div className="steps-rail-end">
-            <span className="eyebrow">Then</span>
-            <p>Straight into the cooler, and into your hands.</p>
-          </div>
         </motion.div>
       </div>
     </section>
@@ -782,8 +794,29 @@ function JournalSection() {
   );
 }
 
+const CONTACT_TOPICS = [
+  {
+    icon: Coffee,
+    title: 'Wholesale & cafés',
+    text: 'Chilled kegs and cases for cafés, offices and restaurants, with a tasting before you commit.',
+  },
+  {
+    icon: Store,
+    title: 'Stockists',
+    text: 'Carry Nocturne in your store. We handle cold-chain delivery and shelf-ready displays.',
+  },
+  {
+    icon: Gift,
+    title: 'Gifting & events',
+    text: 'Custom-packed boxes and pop-up cold brew bars for launches, weddings and late nights.',
+  },
+];
+
+const FORM_TOPICS = ['Wholesale', 'Stockist', 'Gifting', 'Just saying hi'];
+
 function ContactSection() {
   const [sent, setSent] = useState(false);
+  const [topic, setTopic] = useState(FORM_TOPICS[0]);
   return (
     <section id="contact" className="home-section contact">
       <div className="section-inner contact-grid">
@@ -792,7 +825,36 @@ function ContactSection() {
           <MaskHeading className="section-title" lines={['Pull up a', 'chair. Say hi.']} />
           <Reveal delay={0.1} as="p" className="body-copy">
             Stockist enquiries, wholesale chilled kegs, or tasting notes. Drop us
-            a line and our roastery concierge will reply within one business day.
+            a line and our roastery concierge will get back to you.
+          </Reveal>
+
+          <ul className="contact-topics">
+            {CONTACT_TOPICS.map((t, i) => {
+              const Icon = t.icon;
+              return (
+                <motion.li
+                  key={t.title}
+                  className="contact-topic"
+                  initial={{ opacity: 0, x: -30 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.6 }}
+                  transition={{ duration: 0.9, ease: EASE_OUT, delay: 0.15 + i * 0.1 }}
+                >
+                  <span className="contact-topic-icon">
+                    <Icon className="icon-20" strokeWidth={1.6} />
+                  </span>
+                  <span>
+                    <strong>{t.title}</strong>
+                    <span>{t.text}</span>
+                  </span>
+                </motion.li>
+              );
+            })}
+          </ul>
+
+          <Reveal delay={0.3} className="contact-badge">
+            <Clock className="icon-16" strokeWidth={1.8} />
+            Replies within one business day, Monday to Saturday
           </Reveal>
         </div>
 
@@ -812,10 +874,36 @@ function ContactSection() {
                 setSent(true);
               }}
             >
-              <label>
-                <span>Email</span>
-                <input type="email" required placeholder="you@domain.com" />
-              </label>
+              <div className="contact-card-head">
+                <h3>Send us a note</h3>
+                <p>Tell us a little about what you have in mind.</p>
+              </div>
+              <div className="form-row">
+                <label>
+                  <span>Name</span>
+                  <input type="text" required placeholder="Your name" autoComplete="name" />
+                </label>
+                <label>
+                  <span>Email</span>
+                  <input type="email" required placeholder="you@domain.com" autoComplete="email" />
+                </label>
+              </div>
+              <fieldset className="topic-field">
+                <legend>I&rsquo;m writing about</legend>
+                <div className="topic-chips">
+                  {FORM_TOPICS.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={t === topic ? 'topic-chip on' : 'topic-chip'}
+                      aria-pressed={t === topic}
+                      onClick={() => setTopic(t)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               <label>
                 <span>Message</span>
                 <textarea required rows={4} placeholder="Tell us what you are looking for..." />
@@ -825,6 +913,7 @@ function ContactSection() {
                   Send note
                 </button>
               </Magnetic>
+              <p className="form-note">We only use your details to reply to this message.</p>
             </form>
           )}
         </Reveal>
