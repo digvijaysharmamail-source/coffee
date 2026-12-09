@@ -1,0 +1,901 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type React from 'react';
+import {
+  animate,
+  motion,
+  useAnimationFrame,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+  useVelocity,
+  type MotionValue,
+  type Variants,
+} from 'motion/react';
+import { ArrowUpRight, Droplets, Snowflake, Sprout, Timer } from 'lucide-react';
+import { SLIDES } from '../data/slides';
+import logo from '../assets/images/logo.png';
+import coldBrewImg from '../assets/images/blue-tokai-cold-brew.png';
+import coldCreamImg from '../assets/images/blue-tokai-cold-cream.png';
+import caramelDuskImg from '../assets/images/blue-tokai-caramel-dusk.png';
+import brewVideo from '../assets/video/blue-coffee-drink.mp4';
+
+const PRODUCT_IMAGES: Record<string, string> = {
+  'night-brew': coldBrewImg,
+  'cold-cream': coldCreamImg,
+  'caramel-dusk': caramelDuskImg,
+};
+
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+
+/* ------------------------------------------------------------------ */
+/* Reveal primitives                                                  */
+/* ------------------------------------------------------------------ */
+
+const revealVariants: Variants = {
+  hidden: { opacity: 0, y: 48, filter: 'blur(6px)' },
+  shown: (delay: number = 0) => ({
+    opacity: 1,
+    y: 0,
+    filter: 'blur(0px)',
+    transition: { duration: 0.95, ease: EASE_OUT, delay },
+  }),
+};
+
+function Reveal({
+  children,
+  delay = 0,
+  className,
+  as = 'div',
+}: {
+  children: ReactNode;
+  delay?: number;
+  className?: string;
+  as?: 'div' | 'p' | 'li' | 'article';
+}) {
+  const Tag = motion[as];
+  return (
+    <Tag
+      className={className}
+      variants={revealVariants}
+      custom={delay}
+      initial="hidden"
+      whileInView="shown"
+      viewport={{ once: true, amount: 0.25 }}
+    >
+      {children}
+    </Tag>
+  );
+}
+
+/** Headline whose lines slide up from behind a mask, one after another. */
+function MaskHeading({
+  lines,
+  className,
+  as = 'h2',
+  delay = 0,
+}: {
+  lines: string[];
+  className?: string;
+  as?: 'h2' | 'h3';
+  delay?: number;
+}) {
+  const Tag = motion[as];
+  return (
+    <Tag
+      className={className}
+      initial="hidden"
+      whileInView="shown"
+      viewport={{ once: true, amount: 0.5 }}
+    >
+      {lines.map((line, i) => (
+        <span key={line} className="mask-line">
+          {line.split(' ').map((word, w) => (
+            <span key={w} className="mask-word">
+              <motion.span
+                className="mask-line-inner"
+                variants={{
+                  hidden: { y: '115%', rotate: 4, opacity: 0 },
+                  shown: {
+                    y: '0%',
+                    rotate: 0,
+                    opacity: 1,
+                    transition: {
+                      duration: 1.2,
+                      ease: EASE_OUT,
+                      delay: delay + i * 0.14 + w * 0.06,
+                    },
+                  },
+                }}
+              >
+                {word}
+              </motion.span>
+            </span>
+          ))}
+        </span>
+      ))}
+    </Tag>
+  );
+}
+
+function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <Reveal>
+      <span className="eyebrow">{children}</span>
+    </Reveal>
+  );
+}
+
+/** Number that counts up from zero the first time it scrolls into view. */
+function CountUp({ to, suffix = '' }: { to: number; suffix?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.8 });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !inView) return;
+    const controls = animate(0, to, {
+      duration: 1.6,
+      ease: EASE_OUT,
+      onUpdate: (v) => {
+        el.textContent = `${Math.round(v)}${suffix}`;
+      },
+    });
+    return () => controls.stop();
+  }, [inView, to, suffix]);
+
+  return <span ref={ref}>{`0${suffix}`}</span>;
+}
+
+function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(query).matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setMatches(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [query]);
+  return matches;
+}
+
+/** One word whose ink fills in as the scroll passes its slice of the range. */
+function ScrubWord({
+  word,
+  progress,
+  range,
+}: {
+  word: string;
+  progress: MotionValue<number>;
+  range: [number, number];
+}) {
+  const opacity = useTransform(progress, range, [0.14, 1]);
+  const y = useTransform(progress, range, [6, 0]);
+  return (
+    <span className="scrub-word">
+      <motion.span style={{ opacity, y, display: 'inline-block' }}>{word}</motion.span>{' '}
+    </span>
+  );
+}
+
+/** Paragraph that "reads itself": words light up one by one with scroll. */
+function ScrollText({ text, className }: { text: string; className?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 85%', 'end 45%'] });
+  const words = text.split(' ');
+  return (
+    <p ref={ref} className={className}>
+      {words.map((w, i) => {
+        const start = i / words.length;
+        return (
+          <ScrubWord
+            key={i}
+            word={w}
+            progress={scrollYProgress}
+            range={[start, Math.min(1, start + 2.5 / words.length)]}
+          />
+        );
+      })}
+    </p>
+  );
+}
+
+/** Magnetic pull towards the cursor for buttons. */
+function Magnetic({ children, strength = 0.3 }: { children: ReactNode; strength?: number }) {
+  const x = useSpring(0, { stiffness: 220, damping: 16, mass: 0.4 });
+  const y = useSpring(0, { stiffness: 220, damping: 16, mass: 0.4 });
+  return (
+    <motion.span
+      className="magnetic"
+      style={{ x, y }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        const r = e.currentTarget.getBoundingClientRect();
+        x.set((e.clientX - (r.left + r.width / 2)) * strength);
+        y.set((e.clientY - (r.top + r.height / 2)) * strength);
+      }}
+      onPointerLeave={() => {
+        x.set(0);
+        y.set(0);
+      }}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Sections                                                           */
+/* ------------------------------------------------------------------ */
+
+function AboutSection() {
+  const imgWrap = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: imgWrap,
+    offset: ['start end', 'end start'],
+  });
+  const imgY = useTransform(scrollYProgress, [0, 1], ['-12%', '12%']);
+  const imgScale = useTransform(scrollYProgress, [0, 0.5, 1], [1.25, 1.05, 1.1]);
+
+  return (
+    <section id="our-story" className="home-section about">
+      <div className="section-inner about-grid">
+        <div className="about-copy">
+          <Eyebrow>Our Story</Eyebrow>
+          <MaskHeading
+            className="section-title about-title"
+            lines={['Cold brew,', 'made for the', 'late hours.']}
+          />
+          <ScrollText
+            className="lead"
+            text="Nocturne started with a simple late-night rule: cold brew should never taste thin, sharp, or burnt."
+          />
+          <Reveal delay={0.18} as="p" className="body-copy">
+            We steep coarse-ground high-altitude beans in triple-filtered chilled
+            water at 4°C for twenty-two hours, pulling out deep chocolate
+            aromatics while leaving bitter acids behind.
+          </Reveal>
+          <Reveal delay={0.26} as="p" className="body-copy">
+            Every aluminium can is nitrogen-flushed and chilled immediately after
+            canning to lock in fresh-poured crema and aromatics.
+          </Reveal>
+
+          <div className="stats">
+            {[
+              { n: 22, s: 'h', label: 'Cold extraction' },
+              { n: 4, s: '°C', label: 'Steep temperature' },
+              { n: 3, s: '', label: 'Signature blends' },
+            ].map((stat, i) => (
+              <Reveal key={stat.label} delay={0.1 + i * 0.1} className="stat">
+                <div className="stat-num">
+                  <CountUp to={stat.n} suffix={stat.s} />
+                </div>
+                <div className="stat-label">{stat.label}</div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+
+        <motion.div
+          ref={imgWrap}
+          className="about-media"
+          initial="hidden"
+          whileInView="shown"
+          viewport={{ once: true, amount: 0.3 }}
+        >
+          {/* The clip lives on a child: an element clipped to nothing never
+              counts as "in view", so the observer watches the wrapper. */}
+          <motion.div
+            className="about-media-clip"
+            variants={{
+              hidden: { clipPath: 'inset(100% 0% 0% 0% round 28px)' },
+              shown: {
+                clipPath: 'inset(0% 0% 0% 0% round 28px)',
+                transition: { duration: 1.6, ease: [0.77, 0, 0.18, 1] },
+              },
+            }}
+          >
+          <motion.img
+            src={coldBrewImg}
+            alt="Blue Tokai Night Brew can beside an iced coffee"
+            style={{ y: imgY, scale: imgScale }}
+            loading="lazy"
+          />
+          <motion.div
+            className="about-media-tag"
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.6 }}
+            transition={{ duration: 1, ease: EASE_OUT, delay: 0.9 }}
+          >
+            <span>Small batch</span>
+            <strong>Washed Colombian &amp; Ethiopian lots</strong>
+          </motion.div>
+          </motion.div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Pinned "film" moment: a small rounded window of the brew video grows to
+ * fill the screen while two lines of type slide apart around it.
+ */
+function BrewFilm() {
+  const ref = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const p = useSpring(scrollYProgress, { stiffness: 90, damping: 26, mass: 0.6 });
+
+  const inset = useTransform(p, [0, 0.55], [1, 0]);
+  const clipPath = useTransform(
+    inset,
+    (v) => `inset(${v * 24}% ${v * 30}% ${v * 24}% ${v * 30}% round ${16 + v * 24}px)`
+  );
+  const videoScale = useTransform(p, [0, 0.6], [1.35, 1]);
+  const leftX = useTransform(p, [0, 0.55], ['0vw', '-38vw']);
+  const rightX = useTransform(p, [0, 0.55], ['0vw', '38vw']);
+  const lineOpacity = useTransform(p, [0.4, 0.6], [1, 0]);
+  const captionOpacity = useTransform(p, [0.55, 0.75], [0, 1]);
+  const captionY = useTransform(p, [0.55, 0.8], [40, 0]);
+  const shade = useTransform(p, [0.5, 0.8], [0, 0.45]);
+
+  // Only play the film while it is on screen.
+  const inView = useInView(ref, { amount: 0.1 });
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (inView) v.play().catch(() => {});
+    else v.pause();
+  }, [inView]);
+
+  return (
+    <section ref={ref} className="film" aria-label="Brewed cold, served late">
+      <div className="film-sticky">
+        <motion.div className="film-line top" style={{ x: leftX, opacity: lineOpacity }}>
+          Brewed cold
+        </motion.div>
+        <motion.div className="film-window" style={{ clipPath }}>
+          <motion.video
+            ref={videoRef}
+            src={brewVideo}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            style={{ scale: videoScale }}
+          />
+          <motion.div className="film-shade" style={{ opacity: shade }} />
+          <motion.div className="film-caption" style={{ opacity: captionOpacity, y: captionY }}>
+            <span className="eyebrow light">22 hours · 4°C</span>
+            <h2>Slow is the whole secret.</h2>
+            <p>Every can starts as a full day of patience, cold steeped and never rushed.</p>
+          </motion.div>
+        </motion.div>
+        <motion.div className="film-line bottom" style={{ x: rightX, opacity: lineOpacity }}>
+          Served late
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+const wrap = (min: number, max: number, v: number) => {
+  const range = max - min;
+  return ((((v - min) % range) + range) % range) + min;
+};
+
+/**
+ * One continuously drifting row. It glides slowly on its own and eases
+ * slightly faster (and follows scroll direction) while the page is scrolling,
+ * with heavy spring smoothing so speed changes never feel jerky.
+ */
+function MarqueeRow({
+  items,
+  baseVelocity,
+  outline = false,
+}: {
+  items: string[];
+  baseVelocity: number;
+  outline?: boolean;
+}) {
+  const reduce = useReducedMotion();
+  const baseX = useMotionValue(0);
+  const { scrollY } = useScroll();
+  const scrollVelocity = useVelocity(scrollY);
+  const smoothVelocity = useSpring(scrollVelocity, { damping: 60, stiffness: 140, mass: 1.4 });
+  const velocityFactor = useTransform(smoothVelocity, [-2000, 0, 2000], [-1.6, 0, 1.6], {
+    clamp: true,
+  });
+  const direction = useRef(1);
+  // Four copies, each a quarter of the row: wrapping at -25% is seamless.
+  const x = useTransform(baseX, (v) => `${wrap(-25, 0, v)}%`);
+
+  useAnimationFrame((_, delta) => {
+    if (reduce) return;
+    const dt = Math.min(delta, 64) / 1000;
+    const vf = velocityFactor.get();
+    if (vf < -0.02) direction.current = -1;
+    else if (vf > 0.02) direction.current = 1;
+    const speed = baseVelocity * direction.current * (1 + Math.abs(vf));
+    baseX.set(baseX.get() + speed * dt);
+  });
+
+  const copy = (k: number) =>
+    items.map((n, i) => (
+      <span key={`${k}-${i}`}>
+        {n}
+        <i>✦</i>
+      </span>
+    ));
+
+  return (
+    <div className="marquee-track">
+      <motion.div className={outline ? 'marquee-row outline' : 'marquee-row'} style={{ x }}>
+        {copy(0)}
+        {copy(1)}
+        {copy(2)}
+        {copy(3)}
+      </motion.div>
+    </div>
+  );
+}
+
+function NotesMarquee() {
+  const notes = SLIDES.flatMap((s) => s.notes);
+  const half = Math.ceil(notes.length / 2);
+  return (
+    <div className="marquee" aria-hidden="true">
+      <MarqueeRow items={notes.slice(0, half)} baseVelocity={-0.3} />
+      <MarqueeRow items={notes.slice(half)} baseVelocity={0.3} outline />
+    </div>
+  );
+}
+
+/** Pointer-following soft light inside a card. */
+function useSpotlight() {
+  return {
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+    },
+  };
+}
+
+const STEPS = [
+  {
+    icon: Sprout,
+    title: 'Source',
+    text: 'Washed high-altitude lots from Colombia and Ethiopia, chosen for cocoa depth and low acidity.',
+  },
+  {
+    icon: Droplets,
+    title: 'Grind & Fill',
+    text: 'A coarse grind meets triple-filtered water in small stainless batches. No heat, ever.',
+  },
+  {
+    icon: Timer,
+    title: 'Steep 22 Hours',
+    text: 'A slow 4°C extraction pulls out chocolate and caramel aromatics and leaves bitterness behind.',
+  },
+  {
+    icon: Snowflake,
+    title: 'Can Cold',
+    text: 'Nitrogen-flushed and chilled straight after canning, so every pour tastes freshly drawn.',
+  },
+];
+
+function StepCard({ step, i }: { step: (typeof STEPS)[number]; i: number }) {
+  const spotlight = useSpotlight();
+  const Icon = step.icon;
+  return (
+    <motion.article
+      className="step"
+      {...spotlight}
+      initial={{ opacity: 0, y: 70, rotateX: 18 }}
+      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+      viewport={{ once: true, amount: 0.35 }}
+      transition={{ duration: 1, ease: EASE_OUT, delay: (i % 4) * 0.08 }}
+    >
+      <span className="step-bignum" aria-hidden="true">
+        0{i + 1}
+      </span>
+      <div className="step-top">
+        <span className="step-num">0{i + 1}</span>
+        <span className="step-icon">
+          <Icon className="h-5 w-5" strokeWidth={1.6} />
+        </span>
+      </div>
+      <h3>{step.title}</h3>
+      <p>{step.text}</p>
+    </motion.article>
+  );
+}
+
+function ProcessSection() {
+  const pinned = useMediaQuery('(min-width: 900px) and (prefers-reduced-motion: no-preference)');
+  const sectionRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [distance, setDistance] = useState(0);
+
+  // How far the card track has to travel sideways.
+  useEffect(() => {
+    if (!pinned) return;
+    const measure = () => {
+      const t = trackRef.current;
+      if (!t) return;
+      setDistance(Math.max(0, t.scrollWidth - window.innerWidth));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (trackRef.current) ro.observe(trackRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [pinned]);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end end'],
+  });
+  const smooth = useSpring(scrollYProgress, { stiffness: 110, damping: 28, mass: 0.5 });
+  const distanceRef = useRef(0);
+  distanceRef.current = distance;
+  const x = useTransform(
+    smooth,
+    (v) => -distanceRef.current * Math.min(1, Math.max(0, (v - 0.05) / 0.9))
+  );
+  const bar = useTransform(smooth, [0.05, 0.95], [0, 1]);
+
+  if (!pinned) {
+    return (
+      <section id="process" className="home-section process">
+        <div className="section-inner">
+          <div className="section-head">
+            <Eyebrow>The Process</Eyebrow>
+            <MaskHeading className="section-title" lines={['From bean', 'to can.']} />
+          </div>
+          <div className="steps">
+            {STEPS.map((step, i) => (
+              <StepCard key={step.title} step={step} i={i} />
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      id="process"
+      ref={sectionRef}
+      className="process pinned"
+      style={{ height: `calc(100vh + ${distance}px)` }}
+    >
+      <div className="process-sticky">
+        <div className="section-inner process-head">
+          <div>
+            <Eyebrow>The Process</Eyebrow>
+            <MaskHeading className="section-title" lines={['From bean', 'to can.']} />
+          </div>
+          <div className="process-meter" aria-hidden="true">
+            <motion.div className="process-meter-fill" style={{ scaleX: bar }} />
+          </div>
+        </div>
+        <motion.div ref={trackRef} className="steps-rail" style={{ x }}>
+          {STEPS.map((step, i) => (
+            <StepCard key={step.title} step={step} i={i} />
+          ))}
+          <div className="steps-rail-end">
+            <span className="eyebrow">Then</span>
+            <p>Straight into the cooler, and into your hands.</p>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+function ProductCard({
+  index,
+  style,
+  onAddToCart,
+  onLearnMore,
+}: {
+  index: number;
+  style: CSSProperties;
+  onAddToCart: (idx: number) => void;
+  onLearnMore: (idx: number) => void;
+}) {
+  const slide = SLIDES[index];
+  const reduce = useReducedMotion();
+  const rx = useSpring(0, { stiffness: 160, damping: 18 });
+  const ry = useSpring(0, { stiffness: 160, damping: 18 });
+  const imgX = useTransform(ry, [-8, 8], [-14, 14]);
+  const tiltY = useTransform(rx, [-8, 8], [14, -14]);
+  // Each card's can drifts at its own pace as the section scrolls by.
+  const cardRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: cardRef, offset: ['start end', 'end start'] });
+  const drift = useTransform(scrollYProgress, [0, 1], [40 + index * 18, -40 - index * 18]);
+  const imgY = useTransform(() => tiltY.get() + drift.get());
+  const spotlight = useSpotlight();
+
+  return (
+    <motion.article
+      ref={cardRef}
+      className="product"
+      style={{ ...style, rotateX: rx, rotateY: ry, transformPerspective: 1100 }}
+      initial={{ opacity: 0, y: 110, scale: 0.94, clipPath: 'inset(14% 0% 0% 0% round 30px)' }}
+      whileInView={{ opacity: 1, y: 0, scale: 1, clipPath: 'inset(0% 0% 0% 0% round 30px)' }}
+      viewport={{ once: true, amount: 0.25 }}
+      transition={{ duration: 1.25, ease: EASE_OUT, delay: index * 0.15 }}
+      onPointerMove={(e) => {
+        spotlight.onPointerMove(e);
+        if (reduce || e.pointerType !== 'mouse') return;
+        const r = e.currentTarget.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        ry.set(px * 12);
+        rx.set(-py * 10);
+      }}
+      onPointerLeave={() => {
+        rx.set(0);
+        ry.set(0);
+      }}
+    >
+      <div className="product-media">
+        <motion.img
+          src={PRODUCT_IMAGES[slide.id]}
+          alt={slide.alt}
+          loading="lazy"
+          style={{ x: imgX, y: imgY }}
+        />
+      </div>
+      <div className="product-body">
+        <span className="product-pill">{slide.pill}</span>
+        <h3>{slide.name}</h3>
+        <p>{slide.notes.join(' · ')}</p>
+        <div className="product-meta">
+          <span>{slide.caffeine} caffeine</span>
+          <span>{slide.roast}</span>
+        </div>
+        <div className="product-actions">
+          <span className="product-price">${slide.price.toFixed(2)}</span>
+          <Magnetic>
+            <button type="button" className="pbtn line" onClick={() => onLearnMore(index)}>
+              Details
+            </button>
+          </Magnetic>
+          <Magnetic>
+            <button type="button" className="pbtn fill" onClick={() => onAddToCart(index)}>
+              Add to cart
+            </button>
+          </Magnetic>
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
+function ShopSection({
+  onAddToCart,
+  onLearnMore,
+}: {
+  onAddToCart: (idx: number) => void;
+  onLearnMore: (idx: number) => void;
+}) {
+  return (
+    <section id="shop" className="home-section shop">
+      <div className="section-inner">
+        <div className="section-head split">
+          <div>
+            <Eyebrow>The Range</Eyebrow>
+            <MaskHeading className="section-title" lines={['Three blends,', 'one long night.']} />
+          </div>
+          <Reveal delay={0.15} as="p" className="body-copy head-aside">
+            Each can is 250 ml of slow-steeped cold brew. Pick your mood, keep
+            it chilled, and pour over ice.
+          </Reveal>
+        </div>
+
+        <div className="products">
+          {SLIDES.map((slide, i) => {
+            const vars = {
+              '--stage': slide.stage,
+              '--ink': slide.ink,
+              '--muted': slide.muted,
+              '--pill': slide.pillColor,
+            } as CSSProperties;
+            return (
+              <ProductCard
+                key={slide.id}
+                index={i}
+                style={vars}
+                onAddToCart={onAddToCart}
+                onLearnMore={onLearnMore}
+              />
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const JOURNAL = [
+  {
+    date: 'Vol. 04 · Extraction',
+    title: 'Why 4°C steep time changes acidity',
+    summary:
+      'Comparing 14-hour versus 22-hour cold extraction curves across washed Ethiopian and Huila lots.',
+  },
+  {
+    date: 'Vol. 03 · Texture',
+    title: 'Marbling sweet cream without emulsifiers',
+    summary:
+      'How slow-infused Madagascar vanilla cream suspends naturally in dense cold brew concentrate.',
+  },
+  {
+    date: 'Vol. 02 · Pairing',
+    title: 'Kettle-caramelised sugar & flaky sea salt',
+    summary: 'Balancing amber caramel sweetness with dark roast cocoa notes after midnight.',
+  },
+];
+
+function JournalSection() {
+  return (
+    <section id="journal" className="home-section journal">
+      <div className="section-inner">
+        <div className="section-head">
+          <Eyebrow>Late Hour Journal</Eyebrow>
+          <MaskHeading className="section-title" lines={['Notes from', 'the roastery.']} />
+        </div>
+        <div className="journal-list">
+          {JOURNAL.map((entry, i) => (
+            <motion.a
+              key={entry.title}
+              href="#journal"
+              onClick={(e) => e.preventDefault()}
+              className="journal-item"
+              initial={{ opacity: 0, x: -40 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, amount: 0.5 }}
+              transition={{ duration: 0.9, ease: EASE_OUT, delay: i * 0.1 }}
+            >
+              <span className="journal-date">{entry.date}</span>
+              <span className="journal-title">{entry.title}</span>
+              <span className="journal-summary">{entry.summary}</span>
+              <ArrowUpRight className="journal-arrow" strokeWidth={1.6} />
+            </motion.a>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ContactSection() {
+  const [sent, setSent] = useState(false);
+  return (
+    <section id="contact" className="home-section contact">
+      <div className="section-inner contact-grid">
+        <div>
+          <Eyebrow>Contact Us</Eyebrow>
+          <MaskHeading className="section-title" lines={['Pull up a', 'chair. Say hi.']} />
+          <Reveal delay={0.1} as="p" className="body-copy">
+            Stockist enquiries, wholesale chilled kegs, or tasting notes. Drop us
+            a line and our roastery concierge will reply within one business day.
+          </Reveal>
+        </div>
+
+        <Reveal delay={0.15} className="contact-card">
+          {sent ? (
+            <div className="contact-sent">
+              <span className="eyebrow">Message received</span>
+              <p>Thanks! We&rsquo;ll be in touch within one business day.</p>
+              <button type="button" className="pbtn line" onClick={() => setSent(false)}>
+                Send another
+              </button>
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setSent(true);
+              }}
+            >
+              <label>
+                <span>Email</span>
+                <input type="email" required placeholder="you@domain.com" />
+              </label>
+              <label>
+                <span>Message</span>
+                <textarea required rows={4} placeholder="Tell us what you are looking for..." />
+              </label>
+              <Magnetic strength={0.12}>
+                <button type="submit" className="pbtn fill wide">
+                  Send note
+                </button>
+              </Magnetic>
+            </form>
+          )}
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function SiteFooter({ onNav }: { onNav: (id: string) => void }) {
+  const links = [
+    ['our-story', 'Our Story'],
+    ['shop', 'Shop'],
+    ['journal', 'Journal'],
+    ['contact', 'Contact'],
+  ] as const;
+  return (
+    <footer className="site-footer">
+      <motion.div
+        className="section-inner footer-inner"
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true, amount: 0.4 }}
+        transition={{ duration: 1.2 }}
+      >
+        <img src={logo} alt="Blue Tokai Coffee" className="footer-logo" />
+        <nav aria-label="Footer">
+          {links.map(([id, label]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onNav(id);
+              }}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+        <p>© {new Date().getFullYear()} Blue Tokai Coffee Roasters. Brewed cold, served late.</p>
+      </motion.div>
+    </footer>
+  );
+}
+
+export function HomeSections({
+  onAddToCart,
+  onLearnMore,
+  onNav,
+}: {
+  onAddToCart: (idx: number) => void;
+  onLearnMore: (idx: number) => void;
+  onNav: (id: string) => void;
+}) {
+  return (
+    <div className="home-sections">
+      <AboutSection />
+      <BrewFilm />
+      <NotesMarquee />
+      <ProcessSection />
+      <ShopSection onAddToCart={onAddToCart} onLearnMore={onLearnMore} />
+      <JournalSection />
+      <ContactSection />
+      <SiteFooter onNav={onNav} />
+    </div>
+  );
+}
+
+/** Thin gold bar at the top of the viewport that tracks page scroll. */
+export function ScrollProgress() {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.3 });
+  return <motion.div className="scroll-progress" style={{ scaleX }} aria-hidden="true" />;
+}
