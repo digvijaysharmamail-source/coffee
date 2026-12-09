@@ -2435,7 +2435,7 @@ html.lenis body {
   background: var(--ink-d);
   border-color: var(--ink-d);
   color: #f3e9de;
-}
+} 
 
 .topic-chip:focus-visible {
   outline: 2px solid var(--gold-l);
