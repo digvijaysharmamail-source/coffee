@@ -9,7 +9,7 @@ import {
   useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
-  useScroll,
+  useScroll, 
   useSpring,
   useTransform,
   useVelocity,

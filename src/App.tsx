@@ -37,7 +37,7 @@ const FLIGHT_MS = 1050;
 const clamp = (v: number, lo: number, hi: number) =>
   v < lo ? lo : v > hi ? hi : v;
 
-// Quintic smootherstep for silky zero-kink stage color cross-dissolve
+// Quintic smootherstep for silky zero-kink stage color cross-dissolve 
 const smootherstep = (x: number) => {
   const t = clamp(x, 0, 1);
   return t * t * t * (t * (t * 6 - 15) + 10);
