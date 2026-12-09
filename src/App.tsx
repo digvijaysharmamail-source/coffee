@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { MotionConfig } from 'motion/react';
 import Lenis from 'lenis';
+import { setLenis } from './lib/smoothScroll';
 import { SLIDES } from './data/slides';
 import { HomeSections, ScrollProgress } from './components/HomeSections';
 import logo from './assets/images/logo.png'; 
@@ -1198,6 +1199,7 @@ export default function App() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: true });
     lenisRef.current = lenis;
+    setLenis(lenis);
     let raf = 0;
     const loop = (time: number) => {
       lenis.raf(time);
@@ -1208,6 +1210,7 @@ export default function App() {
       cancelAnimationFrame(raf);
       lenis.destroy();
       lenisRef.current = null;
+      setLenis(null);
     };
   }, []);
 

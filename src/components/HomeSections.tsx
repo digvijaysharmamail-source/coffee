@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type React from 'react';
 import {
+  AnimatePresence,
   animate,
   motion,
   useAnimationFrame,
   useInView,
   useMotionValue,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -19,6 +21,7 @@ import {
   Clock,
   Coffee,
   Droplets,
+  Flame,
   Gift,
   Snowflake,
   Sprout,
@@ -26,6 +29,7 @@ import {
   Timer,
 } from 'lucide-react';
 import { SLIDES } from '../data/slides';
+import { smoothScrollTo } from '../lib/smoothScroll';
 import logo from '../assets/images/logo.png';
 import coldBrewImg from '../assets/images/blue-tokai-cold-brew.png';
 import coldCreamImg from '../assets/images/blue-tokai-cold-cream.png';
@@ -487,89 +491,239 @@ function useSpotlight() {
 const STEPS = [
   {
     icon: Sprout,
+    kicker: 'Origin',
     title: 'Source',
-    text: 'Washed high-altitude lots from Colombia and Ethiopia, chosen for cocoa depth and low acidity.',
+    line: 'Two washed origins, picked for cocoa depth.',
+    text: 'We buy washed high-altitude lots from Colombia and Ethiopia. Washed coffees taste clean and sweet, which is exactly what a long cold steep needs.',
+    chips: ['Colombia · Huila', 'Ethiopia · Sidama', 'Washed process'],
+    stat: { value: '2', label: 'origins in every can' },
+  },
+  {
+    icon: Flame,
+    kicker: 'Roast',
+    title: 'Roast',
+    line: 'Small batches, taken just past medium.',
+    text: 'A slow, gentle roast develops chocolate and caramel sugars without tipping into smoke. Each batch is cupped before it is allowed near a steep tank.',
+    chips: ['Small-batch drum', 'Cupped daily', 'Cocoa-forward'],
+    stat: { value: '12', label: 'minute roast curve' },
   },
   {
     icon: Droplets,
+    kicker: 'Prepare',
     title: 'Grind & Fill',
-    text: 'A coarse grind meets triple-filtered water in small stainless batches. No heat, ever.',
+    line: 'Coarse grounds meet cold, clean water.',
+    text: 'A coarse grind keeps extraction slow and even. It goes into stainless tanks with triple-filtered water. No heat touches it at any stage.',
+    chips: ['Coarse grind', 'Triple-filtered water', 'Stainless tanks'],
+    stat: { value: '0', label: 'heat applied, ever' },
   },
   {
     icon: Timer,
+    kicker: 'Steep',
     title: 'Steep 22 Hours',
-    text: 'A slow 4°C extraction pulls out chocolate and caramel aromatics and leaves bitterness behind.',
+    line: 'A full day of patience at 4°C.',
+    text: 'Time does the work heat usually does. Over twenty-two cold hours the brew pulls out chocolate and caramel aromatics and leaves the sharp, bitter acids behind.',
+    chips: ['22 hours', 'Held at 4°C', 'Low acidity'],
+    stat: { value: '22h', label: 'cold extraction' },
   },
   {
     icon: Snowflake,
-    title: 'Can Cold',
-    text: 'Nitrogen-flushed and chilled straight after canning, so every pour tastes freshly drawn.',
+    kicker: 'Finish',
+    title: 'Filter & Can',
+    line: 'Polished, sealed and chilled straight away.',
+    text: 'The brew is filtered twice for a clean, silky body, canned with a nitrogen flush to keep oxygen out, and chilled immediately so every pour tastes freshly drawn.',
+    chips: ['Double filtered', 'Nitrogen-flushed', 'Cold-chain shipped'],
+    stat: { value: '250', label: 'ml in every can' },
   },
 ];
 
-function StepCard({ step, i }: { step: (typeof STEPS)[number]; i: number }) {
-  const spotlight = useSpotlight();
-  const Icon = step.icon;
+const DIAL_R = 150;
+const DIAL_C = 2 * Math.PI * DIAL_R;
+
+/** Large circular dial that tracks progress through the five steps. */
+function BrewDial({
+  progress,
+  active,
+  onSelect,
+}: {
+  progress: MotionValue<number>;
+  active: number;
+  onSelect: (i: number) => void;
+}) {
+  const dash = useTransform(progress, (v) => DIAL_C * (1 - v));
+  const hours = useTransform(progress, (v) => `${String(Math.round(v * 22)).padStart(2, '0')}`);
+  const spin = useTransform(progress, [0, 1], [0, 140]);
+  const imgScale = useTransform(progress, [0, 0.5, 1], [0.92, 1.04, 0.98]);
   return (
-    <motion.article
-      className="step"
-      {...spotlight}
-      initial={{ opacity: 0, y: 70, rotateX: 18 }}
-      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
-      viewport={{ once: true, amount: 0.35 }}
-      transition={{ duration: 1, ease: EASE_OUT, delay: (i % 4) * 0.08 }}
-    >
-      <span className="step-bignum" aria-hidden="true">
-        0{i + 1}
-      </span>
-      <div className="step-top">
-        <span className="step-num">0{i + 1}</span>
-        <span className="step-icon">
-          <Icon className="icon-20" strokeWidth={1.6} />
-        </span>
+    <div className="dial">
+      <motion.div className="dial-glow" style={{ rotate: spin }} aria-hidden="true" />
+      <svg className="dial-svg" viewBox="0 0 360 360" aria-hidden="true">
+        <defs>
+          <linearGradient id="dialGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#8a5d28" />
+            <stop offset="60%" stopColor="#cf9e61" />
+            <stop offset="100%" stopColor="#f3d7ae" />
+          </linearGradient>
+        </defs>
+        {Array.from({ length: 60 }).map((_, i) => {
+          const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+          const r1 = 172;
+          const r2 = i % 5 === 0 ? 162 : 167;
+          return (
+            <line
+              key={i}
+              x1={180 + Math.cos(a) * r1}
+              y1={180 + Math.sin(a) * r1}
+              x2={180 + Math.cos(a) * r2}
+              y2={180 + Math.sin(a) * r2}
+              className="dial-tick"
+            />
+          );
+        })}
+        <circle cx="180" cy="180" r={DIAL_R} className="dial-track" />
+        <motion.circle
+          cx="180"
+          cy="180"
+          r={DIAL_R}
+          className="dial-progress"
+          style={{ strokeDasharray: DIAL_C, strokeDashoffset: dash }}
+          transform="rotate(-90 180 180)"
+        />
+      </svg>
+
+      {STEPS.map((s, i) => {
+        const a = (i / STEPS.length) * Math.PI * 2 - Math.PI / 2;
+        const x = 50 + (Math.cos(a) * DIAL_R * 100) / 360;
+        const y = 50 + (Math.sin(a) * DIAL_R * 100) / 360;
+        const NodeIcon = s.icon;
+        return (
+          <button
+            key={s.title}
+            type="button"
+            className={i <= active ? 'dial-node on' : 'dial-node'}
+            style={{ left: `${x}%`, top: `${y}%` }}
+            aria-label={`Go to step ${i + 1}: ${s.title}`}
+            onClick={() => onSelect(i)}
+          >
+            <NodeIcon className="icon-16" strokeWidth={1.8} />
+          </button>
+        );
+      })}
+
+      <div className="dial-core">
+        <motion.img src={aboutImg} alt="" aria-hidden="true" style={{ scale: imgScale }} />
+        <div className="dial-core-shade" />
+        <div className="dial-readout">
+          <span className="dial-clock">
+            <motion.span>{hours}</motion.span>
+            <small>h</small>
+          </span>
+          <span className="dial-caption">steep clock · 4°C</span>
+        </div>
       </div>
-      <h3>{step.title}</h3>
-      <p>{step.text}</p>
-    </motion.article>
+    </div>
+  );
+}
+
+/** Text panel for the active step, with staggered enter/exit. */
+function StepStory({ index }: { index: number }) {
+  const step = STEPS[index];
+  const item = {
+    hidden: { opacity: 0, y: 26, filter: 'blur(8px)' },
+    shown: { opacity: 1, y: 0, filter: 'blur(0px)' },
+    exit: { opacity: 0, y: -18, filter: 'blur(6px)' },
+  };
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={index}
+        className="story"
+        initial="hidden"
+        animate="shown"
+        exit="exit"
+        transition={{ staggerChildren: 0.07 }}
+      >
+        <motion.div className="story-count" variants={item} transition={{ duration: 0.6, ease: EASE_OUT }}>
+          <span className="story-num">0{index + 1}</span>
+          <span className="story-total">/ 0{STEPS.length}</span>
+          <span className="story-kicker">{step.kicker}</span>
+        </motion.div>
+        <motion.h3 className="story-title" variants={item} transition={{ duration: 0.7, ease: EASE_OUT }}>
+          {step.title}
+        </motion.h3>
+        <motion.p className="story-line" variants={item} transition={{ duration: 0.7, ease: EASE_OUT }}>
+          {step.line}
+        </motion.p>
+        <motion.p className="story-text" variants={item} transition={{ duration: 0.7, ease: EASE_OUT }}>
+          {step.text}
+        </motion.p>
+        <motion.ul className="story-chips" variants={item} transition={{ duration: 0.7, ease: EASE_OUT }}>
+          {step.chips.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </motion.ul>
+        <motion.div className="story-stat" variants={item} transition={{ duration: 0.7, ease: EASE_OUT }}>
+          <strong>{step.stat.value}</strong>
+          <span>{step.stat.label}</span>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+function TimelineStep({
+  index,
+  active,
+  progress,
+  onSelect,
+}: {
+  index: number;
+  active: number;
+  progress: MotionValue<number>;
+  onSelect: (i: number) => void;
+}) {
+  const n = STEPS.length;
+  const scaleX = useTransform(progress, [index / n, (index + 1) / n], [0, 1]);
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={index === active}
+      className={index === active ? 'tl-step on' : index < active ? 'tl-step done' : 'tl-step'}
+      onClick={() => onSelect(index)}
+    >
+      <span className="tl-bar">
+        <motion.span className="tl-fill" style={{ scaleX }} />
+      </span>
+      <span className="tl-label">
+        <b>0{index + 1}</b> {STEPS[index].title}
+      </span>
+    </button>
   );
 }
 
 function ProcessSection() {
   const pinned = useMediaQuery('(min-width: 900px) and (prefers-reduced-motion: no-preference)');
   const sectionRef = useRef<HTMLElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [distance, setDistance] = useState(0);
-
-  // How far the card track has to travel sideways.
-  useEffect(() => {
-    if (!pinned) return;
-    const measure = () => {
-      const t = trackRef.current;
-      if (!t) return;
-      setDistance(Math.max(0, t.scrollWidth - window.innerWidth));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (trackRef.current) ro.observe(trackRef.current);
-    window.addEventListener('resize', measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [pinned]);
+  const [active, setActive] = useState(0);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start start', 'end end'],
   });
-  const smooth = useSpring(scrollYProgress, { stiffness: 110, damping: 28, mass: 0.5 });
-  const distanceRef = useRef(0);
-  distanceRef.current = distance;
-  const x = useTransform(
-    smooth,
-    (v) => -distanceRef.current * Math.min(1, Math.max(0, (v - 0.05) / 0.9))
-  );
-  const bar = useTransform(smooth, [0.05, 0.95], [0, 1]);
+  const smooth = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.6 });
+
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    const i = Math.min(STEPS.length - 1, Math.max(0, Math.floor(v * STEPS.length * 0.999)));
+    setActive((prev) => (prev === i ? prev : i));
+  });
+
+  const goTo = (i: number) => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const span = el.offsetHeight - window.innerHeight;
+    smoothScrollTo(top + span * ((i + 0.5) / STEPS.length));
+  };
 
   if (!pinned) {
     return (
@@ -579,11 +733,36 @@ function ProcessSection() {
             <Eyebrow>The Process</Eyebrow>
             <MaskHeading className="section-title" lines={['From bean', 'to can.']} />
           </div>
-          <div className="steps">
-            {STEPS.map((step, i) => (
-              <StepCard key={step.title} step={step} i={i} />
-            ))}
-          </div>
+          <ol className="process-list">
+            {STEPS.map((step, i) => {
+              const Icon = step.icon;
+              return (
+                <motion.li
+                  key={step.title}
+                  className="process-item"
+                  initial={{ opacity: 0, y: 50 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: 0.9, ease: EASE_OUT }}
+                >
+                  <div className="process-item-top">
+                    <span className="story-num">0{i + 1}</span>
+                    <span className="step-icon">
+                      <Icon className="icon-20" strokeWidth={1.6} />
+                    </span>
+                  </div>
+                  <h3 className="story-title">{step.title}</h3>
+                  <p className="story-line">{step.line}</p>
+                  <p className="story-text">{step.text}</p>
+                  <ul className="story-chips">
+                    {step.chips.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                </motion.li>
+              );
+            })}
+          </ol>
         </div>
       </section>
     );
@@ -594,23 +773,47 @@ function ProcessSection() {
       id="process"
       ref={sectionRef}
       className="process pinned"
-      style={{ height: `calc(100vh + ${distance}px)` }}
+      style={{ height: `${STEPS.length * 85 + 100}vh` }}
     >
       <div className="process-sticky">
-        <div className="section-inner process-head">
-          <div>
+        <div className="process-bg-word" aria-hidden="true">
+          <AnimatePresence mode="popLayout">
+            <motion.span
+              key={active}
+              initial={{ y: '40%', opacity: 0 }}
+              animate={{ y: '0%', opacity: 1 }}
+              exit={{ y: '-40%', opacity: 0 }}
+              transition={{ duration: 0.9, ease: EASE_OUT }}
+            >
+              {STEPS[active].kicker}
+            </motion.span>
+          </AnimatePresence>
+        </div>
+
+        <div className="section-inner process-stage">
+          <div className="process-left">
             <Eyebrow>The Process</Eyebrow>
-            <MaskHeading className="section-title" lines={['From bean', 'to can.']} />
+            <MaskHeading className="section-title process-title" lines={['From bean', 'to can.']} />
+            <StepStory index={active} />
           </div>
-          <div className="process-meter" aria-hidden="true">
-            <motion.div className="process-meter-fill" style={{ scaleX: bar }} />
+          <div className="process-right">
+            <BrewDial progress={smooth} active={active} onSelect={goTo} />
           </div>
         </div>
-        <motion.div ref={trackRef} className="steps-rail" style={{ x }}>
-          {STEPS.map((step, i) => (
-            <StepCard key={step.title} step={step} i={i} />
-          ))}
-        </motion.div>
+
+        <div className="section-inner">
+          <div className="process-timeline" role="tablist" aria-label="Process steps">
+            {STEPS.map((s, i) => (
+              <TimelineStep
+                key={s.title}
+                index={i}
+                active={active}
+                progress={smooth}
+                onSelect={goTo}
+              />
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -941,7 +1144,7 @@ function SiteFooter({ onNav }: { onNav: (id: string) => void }) {
         <img src={logo} alt="Blue Tokai Coffee" className="footer-logo" />
         <nav aria-label="Footer">
           {links.map(([id, label]) => (
-            <a 
+            <a
               key={id}
               href={`#${id}`}
               onClick={(e) => {
