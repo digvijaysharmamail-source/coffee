@@ -509,7 +509,7 @@ function StepCard({ step, i }: { step: (typeof STEPS)[number]; i: number }) {
       <div className="step-top">
         <span className="step-num">0{i + 1}</span>
         <span className="step-icon">
-          <Icon className="h-5 w-5" strokeWidth={1.6} />
+          <Icon className="icon-20" strokeWidth={1.6} />
         </span>
       </div>
       <h3>{step.title}</h3>
