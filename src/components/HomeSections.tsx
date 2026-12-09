@@ -941,7 +941,7 @@ function SiteFooter({ onNav }: { onNav: (id: string) => void }) {
         <img src={logo} alt="Blue Tokai Coffee" className="footer-logo" />
         <nav aria-label="Footer">
           {links.map(([id, label]) => (
-            <a
+            <a 
               key={id}
               href={`#${id}`}
               onClick={(e) => {
