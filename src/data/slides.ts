@@ -1,4 +1,4 @@
-import nightVideo from '../assets/video/Cold_brew-new.mp4'; 
+import nightVideo from '../assets/video/blue-coffee-drink.mp4'; 
 
 
 export interface SlideSpec {
