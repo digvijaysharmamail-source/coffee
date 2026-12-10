@@ -16,7 +16,7 @@ export default defineConfig(() => {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
-          if (error) {
+          if (error) { 
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
