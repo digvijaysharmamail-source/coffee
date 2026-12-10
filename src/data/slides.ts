@@ -78,44 +78,6 @@ export const SLIDES: SlideSpec[] = [
       'Cold-extracted for twenty-two hours in small stainless batches using washed Colombian and Ethiopian beans, yielding zero bitterness and a dense cacao finish.',
   },
   {
-    id: 'cold-cream',
-    name: 'Cold Cream',
-    pill: 'SWEET CREAM',
-    headline: ['Cold', 'Cream'],
-    body: [
-      'Silky vanilla cream swirled into our slow cold brew.',
-      'Soft, sweet and chilled.',
-    ],
-    alt: 'Nocturne Cold Cream can beside an iced coffee with a sweet cream swirl, ice and vanilla pods',
-    stage: '#c3cdd7',
-    ink: '#03050e',
-    muted: '#3b4352',
-    pillColor: '#8a5d28',
-    fill: '#cf9e61',
-    fillInk: '#15100a',
-    line: '#03050e',
-    lineInk: '#03050e',
-    navInk: '#03050e',
-    vy: '0.185%',
-    vs: '0.9975',
-    plateUrl: higgsProxy(
-      'hf_20261207_100950_60a756f6-7fc8-4ccd-9cbd-0de684c1e8c1.png',
-      2048
-    ),
-    beforeUrl: higgsProxy(
-      'hf_20261207_170412_91af67a7-5b84-4fc2-9424-430922c7bcd8.png',
-      1920
-    ),
-    videoUrl: `${RESULT_BASE}hf_20261207_171129_335a7aa6-dc67-4871-bf0c-3f650ed4e3ef.mp4`,
-    price: 4.75,
-    volume: '250 ml · Madagascar Vanilla',
-    caffeine: '140 mg',
-    roast: 'Medium Espresso Roast',
-    notes: ['Madagascar Vanilla Pod', 'Sweet Meadow Cream', 'Roasted Hazelnut'],
-    story:
-      'Whole vanilla bean infusion folded into chilled sweet cream and layered over our flagship slow-steeped concentrate for a velvet pour straight from the can.',
-  },
-  {
     id: 'caramel-dusk',
     name: 'Caramel Dusk',
     pill: 'SALTED CARAMEL',
@@ -152,5 +114,43 @@ export const SLIDES: SlideSpec[] = [
     notes: ['Copper Kettle Caramel', 'Flaky Sea Salt', 'Toasted Almond'],
     story:
       'Small-kettle burnt sugar caramel balanced with Atlantic sea salt and a rich, low-acid dark roast steeped overnight at 4°C.',
+  },
+  {
+    id: 'cold-cream',
+    name: 'Cold Cream',
+    pill: 'SWEET CREAM',
+    headline: ['Cold', 'Cream'],
+    body: [
+      'Silky vanilla cream swirled into our slow cold brew.',
+      'Soft, sweet and chilled.',
+    ],
+    alt: 'Nocturne Cold Cream can beside an iced coffee with a sweet cream swirl, ice and vanilla pods',
+    stage: '#c3cdd7',
+    ink: '#03050e',
+    muted: '#3b4352',
+    pillColor: '#8a5d28',
+    fill: '#cf9e61',
+    fillInk: '#15100a',
+    line: '#03050e',
+    lineInk: '#03050e',
+    navInk: '#03050e',
+    vy: '0.185%',
+    vs: '0.9975',
+    plateUrl: higgsProxy(
+      'hf_20261207_100950_60a756f6-7fc8-4ccd-9cbd-0de684c1e8c1.png',
+      2048
+    ),
+    beforeUrl: higgsProxy(
+      'hf_20261207_170412_91af67a7-5b84-4fc2-9424-430922c7bcd8.png',
+      1920
+    ),
+    videoUrl: `${RESULT_BASE}hf_20261207_171129_335a7aa6-dc67-4871-bf0c-3f650ed4e3ef.mp4`,
+    price: 4.75,
+    volume: '250 ml · Madagascar Vanilla',
+    caffeine: '140 mg',
+    roast: 'Medium Espresso Roast',
+    notes: ['Madagascar Vanilla Pod', 'Sweet Meadow Cream', 'Roasted Hazelnut'],
+    story:
+      'Whole vanilla bean infusion folded into chilled sweet cream and layered over our flagship slow-steeped concentrate for a velvet pour straight from the can.',
   },
 ];
