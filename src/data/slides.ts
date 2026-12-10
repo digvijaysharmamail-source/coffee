@@ -1,4 +1,6 @@
-import nightVideo from '../assets/video/blue-coffee-drink.mp4'; 
+import coleVideo1 from '../assets/video/Cold_1.mp4'; 
+import coleVideo2 from '../assets/video/Cold_2.mp4'; 
+import coleVideo3 from '../assets/video/Cold_3.mp4'; 
 
 
 export interface SlideSpec {
@@ -68,7 +70,7 @@ export const SLIDES: SlideSpec[] = [
       'hf_20261207_170409_496bb6ca-6c0d-4197-951a-e70c7912f5d8.png',
       1920
     ),
-    videoUrl: nightVideo,
+    videoUrl: coleVideo1,
     price: 4.5,
     volume: '250 ml · Single Origin',
     caffeine: '185 mg',
@@ -106,7 +108,7 @@ export const SLIDES: SlideSpec[] = [
       'hf_20261207_170414_3c6580f1-b6de-4bd3-8850-3a37d28d9068.png',
       1920
     ),
-    videoUrl: `${RESULT_BASE}hf_20261207_171132_e50ba198-be5e-4477-9661-dfc3e41d5d9d.mp4`,
+    videoUrl: coleVideo2,
     price: 4.75,
     volume: '250 ml · Burnt Sugar & Sea Salt',
     caffeine: '155 mg',
@@ -144,7 +146,7 @@ export const SLIDES: SlideSpec[] = [
       'hf_20261207_170412_91af67a7-5b84-4fc2-9424-430922c7bcd8.png',
       1920
     ),
-    videoUrl: `${RESULT_BASE}hf_20261207_171129_335a7aa6-dc67-4871-bf0c-3f650ed4e3ef.mp4`,
+    videoUrl: coleVideo3,
     price: 4.75,
     volume: '250 ml · Madagascar Vanilla',
     caffeine: '140 mg',
