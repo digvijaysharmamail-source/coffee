@@ -98,7 +98,7 @@ export const SLIDES: SlideSpec[] = [
     fill: '#e39b4f',
     fillInk: '#1a0c03',
     line: '#e8a95e',
-    lineInk: '#fff3e6',
+    lineInk: '#fff3e6', 
     navInk: '#fff3e6',
     navFill: '#e39b4f',
     navFillInk: '#1a0c03',
