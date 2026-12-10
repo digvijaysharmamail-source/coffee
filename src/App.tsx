@@ -1567,7 +1567,7 @@ export default function App() {
           <polyline points="9 18 15 12 9 6" />
         </svg>
       </button>
-
+ 
       <div id="dashes" role="tablist" aria-label="Slide selector">
         {SLIDES.map((slide, i) => (
           <button
