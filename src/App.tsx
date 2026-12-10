@@ -37,11 +37,31 @@ const FLIGHT_MS = 1050;
 const clamp = (v: number, lo: number, hi: number) =>
   v < lo ? lo : v > hi ? hi : v;
 
-// Quintic smootherstep for silky zero-kink stage color cross-dissolve 
+// Quintic smootherstep for silky zero-kink stage color cross-dissolve
 const smootherstep = (x: number) => {
   const t = clamp(x, 0, 1);
   return t * t * t * (t * (t * 6 - 15) + 10);
 };
+
+// Nav colours follow the active slide's video palette
+const applyNavTheme = (hero: HTMLElement | null, idx: number) => {
+  if (!hero) return;
+  const sl = SLIDES[idx];
+  hero.style.setProperty('--navInk', sl.navInk);
+  hero.style.setProperty('--navFill', sl.navFill);
+  hero.style.setProperty('--navFillInk', sl.navFillInk);
+  // The logo artwork is white: render it dark on the light slide
+  const hex = sl.navInk.replace('#', '');
+  const lum =
+    (0.299 * parseInt(hex.slice(0, 2), 16) +
+      0.587 * parseInt(hex.slice(2, 4), 16) +
+      0.114 * parseInt(hex.slice(4, 6), 16)) /
+    255;
+  hero.style.setProperty('--logoFilter', lum < 0.5 ? 'brightness(0) opacity(0.88)' : 'none');
+};
+
+// Where the can sits in the plate image, as fractions of its size
+const CAN_BOX = { x: 0.395, y: 0.018, w: 0.105, h: 0.442 };
 
 interface ActiveSwitch {
   from: number;
@@ -484,7 +504,7 @@ export default function App() {
           toEl.style.zIndex = '2';
         }
         if (!sw.navSwitched) {
-          heroRef.current?.style.setProperty('--navInk', SLIDES[sw.to].navInk);
+          applyNavTheme(heroRef.current, sw.to);
           setActiveDash(sw.to);
         }
         stopClip(sw.from);
@@ -529,7 +549,7 @@ export default function App() {
             stopClip(i);
           }
         }
-        heroRef.current?.style.setProperty('--navInk', SLIDES[to].navInk);
+        applyNavTheme(heroRef.current, to);
         setActiveDash(to);
         return;
       }
@@ -714,7 +734,7 @@ export default function App() {
 
         if (f >= 0.5 && !sw.navSwitched) {
           sw.navSwitched = true;
-          heroRef.current?.style.setProperty('--navInk', SLIDES[to].navInk);
+          applyNavTheme(heroRef.current, to);
           setActiveDash(to);
         }
 
@@ -872,11 +892,10 @@ export default function App() {
         return;
       }
 
-      const k = rect.width / 2048;
-      const canW = 224 * k;
-      const canH = 564 * k;
-      const startLeft = rect.left + 806 * k;
-      const startTop = rect.top + 134 * k;
+      const canW = CAN_BOX.w * rect.width;
+      const canH = CAN_BOX.h * rect.height;
+      const startLeft = rect.left + CAN_BOX.x * rect.width;
+      const startTop = rect.top + CAN_BOX.y * rect.height;
 
       const sx = startLeft + canW / 2;
       const sy = startTop + canH / 2;
@@ -894,8 +913,8 @@ export default function App() {
       fly.style.width = `${canW}px`;
       fly.style.height = `${canH}px`;
       fly.style.backgroundImage = `url("${plateImg.currentSrc || plateImg.src}")`;
-      fly.style.backgroundSize = `${rect.width}px auto`;
-      fly.style.backgroundPosition = `${-806 * k}px ${-134 * k}px`;
+      fly.style.backgroundSize = `${rect.width}px ${rect.height}px`;
+      fly.style.backgroundPosition = `${-CAN_BOX.x * rect.width}px ${-CAN_BOX.y * rect.height}px`;
       fly.style.transform = `translate3d(${startLeft}px, ${startTop}px, 0)`;
       document.body.appendChild(fly);
       eng.flyEls.add(fly);
@@ -978,6 +997,7 @@ export default function App() {
     };
     motionQuery.addEventListener('change', onMotionChange);
 
+    applyNavTheme(heroRef.current, eng.cur);
     fit();
     const onResize = () => fit();
     window.addEventListener('resize', onResize);
@@ -1267,6 +1287,7 @@ export default function App() {
           '--line': slide.line,
           '--lineInk': slide.lineInk,
           '--img': `url("${slide.plateUrl}")`,
+          '--glow': slide.glow,
         } as CSSProperties;
 
         return (

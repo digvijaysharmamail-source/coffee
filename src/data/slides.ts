@@ -1,7 +1,12 @@
-import coleVideo1 from '../assets/video/Cold_1.mp4'; 
-import coleVideo2 from '../assets/video/Cold_2.mp4'; 
-import coleVideo3 from '../assets/video/Cold_3.mp4'; 
-
+import coldVideo1 from '../assets/video/Cold_1.mp4'; // Night Brew (deep navy)
+import coldVideo2 from '../assets/video/Cold_2.mp4'; // Cold Cream (pale blue-grey)
+import coldVideo3 from '../assets/video/Cold_3.mp4'; // Caramel Dusk (warm brown)
+import nightPlate from '../assets/images/hero-night-brew-plate.jpg';
+import nightFirst from '../assets/images/hero-night-brew-first.jpg';
+import creamPlate from '../assets/images/hero-cold-cream-plate.jpg';
+import creamFirst from '../assets/images/hero-cold-cream-first.jpg';
+import caramelPlate from '../assets/images/hero-caramel-dusk-plate.jpg';
+import caramelFirst from '../assets/images/hero-caramel-dusk-first.jpg';
 
 export interface SlideSpec {
   id: string;
@@ -10,6 +15,7 @@ export interface SlideSpec {
   headline: [string, string];
   body: [string, string];
   alt: string;
+  /** Slide background; matches the floor colour at the bottom of the video */
   stage: string;
   ink: string;
   muted: string;
@@ -19,9 +25,16 @@ export interface SlideSpec {
   line: string;
   lineInk: string;
   navInk: string;
+  /** Cart pill colours in the nav while this slide is active */
+  navFill: string;
+  navFillInk: string;
+  /** Soft glow behind the product, taken from the video's backdrop light */
+  glow: string;
   vy: string;
   vs: string;
+  /** Still (first video frame, extended to 16:10) shown under/around the video */
   plateUrl: string;
+  /** First video frame, shown until the video starts playing */
   beforeUrl: string;
   videoUrl: string;
   price: number;
@@ -31,14 +44,6 @@ export interface SlideSpec {
   notes: string[];
   story: string;
 }
-
-const RESULT_BASE =
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/';
-
-const higgsProxy = (filename: string, width: number) =>
-  `https://images.higgs.ai/?default=1&output=webp&url=${encodeURIComponent(
-    RESULT_BASE + filename
-  )}&w=${width}&q=85`;
 
 export const SLIDES: SlideSpec[] = [
   {
@@ -50,27 +55,24 @@ export const SLIDES: SlideSpec[] = [
       'Bold, smooth cold brew coffee, crafted for late hours.',
       'Less acidity. More flavour.',
     ],
-    alt: 'Nocturne Night Brew can beside an iced coffee glass with floating ice and coffee beans',
-    stage: '#04070e',
-    ink: '#e2e8ef',
-    muted: '#c4ccd7',
-    pillColor: '#cf9e61',
-    fill: '#d0a473',
-    fillInk: '#15100a',
-    line: '#cf9e61',
+    alt: 'Blue Tokai Night Brew can beside an iced coffee glass with ice and coffee beans',
+    stage: '#04060f',
+    ink: '#e8eef8',
+    muted: '#a9b8cf',
+    pillColor: '#8fb8ef',
+    fill: '#dce9f9',
+    fillInk: '#06101f',
+    line: '#8fb8ef',
     lineInk: '#ffffff',
     navInk: '#ffffff',
-    vy: '0.185%',
-    vs: '0.9975',
-    plateUrl: higgsProxy(
-      'hf_20261207_100911_51b2fc42-b0ba-407a-9eeb-28b15bf816d4.png',
-      2048
-    ),
-    beforeUrl: higgsProxy(
-      'hf_20261207_170409_496bb6ca-6c0d-4197-951a-e70c7912f5d8.png',
-      1920
-    ),
-    videoUrl: coleVideo1,
+    navFill: '#dce9f9',
+    navFillInk: '#06101f',
+    glow: 'rgba(40, 80, 170, 0.45)',
+    vy: '0%',
+    vs: '1',
+    plateUrl: nightPlate,
+    beforeUrl: nightFirst,
+    videoUrl: coldVideo1,
     price: 4.5,
     volume: '250 ml · Single Origin',
     caffeine: '185 mg',
@@ -88,27 +90,24 @@ export const SLIDES: SlideSpec[] = [
       'Golden caramel folded into dark, velvety cold brew.',
       'Rich, smooth and mellow.',
     ],
-    alt: 'Nocturne Caramel Dusk can beside an iced coffee with caramel drizzle, beans and caramel pieces',
-    stage: '#0a0500',
-    ink: '#f3e9de',
-    muted: '#d2c4b4',
-    pillColor: '#d9a86c',
-    fill: '#d0a473',
-    fillInk: '#15100a',
-    line: '#cf9e61',
-    lineInk: '#ffffff',
-    navInk: '#ffffff',
-    vy: '0.37%',
-    vs: '0.9975',
-    plateUrl: higgsProxy(
-      'hf_20261207_100953_8fcb15c8-0bf8-42f4-9af1-5aa97c9dafa4.png',
-      2048
-    ),
-    beforeUrl: higgsProxy(
-      'hf_20261207_170414_3c6580f1-b6de-4bd3-8850-3a37d28d9068.png',
-      1920
-    ),
-    videoUrl: coleVideo2,
+    alt: 'Blue Tokai Caramel Dusk can beside an iced coffee with caramel pieces and coffee beans',
+    stage: '#0c0402',
+    ink: '#f7e8d7',
+    muted: '#d9bfa2',
+    pillColor: '#e8a95e',
+    fill: '#e39b4f',
+    fillInk: '#1a0c03',
+    line: '#e8a95e',
+    lineInk: '#fff3e6',
+    navInk: '#fff3e6',
+    navFill: '#e39b4f',
+    navFillInk: '#1a0c03',
+    glow: 'rgba(200, 110, 30, 0.4)',
+    vy: '0%',
+    vs: '1',
+    plateUrl: caramelPlate,
+    beforeUrl: caramelFirst,
+    videoUrl: coldVideo3,
     price: 4.75,
     volume: '250 ml · Burnt Sugar & Sea Salt',
     caffeine: '155 mg',
@@ -126,27 +125,24 @@ export const SLIDES: SlideSpec[] = [
       'Silky vanilla cream swirled into our slow cold brew.',
       'Soft, sweet and chilled.',
     ],
-    alt: 'Nocturne Cold Cream can beside an iced coffee with a sweet cream swirl, ice and vanilla pods',
-    stage: '#c3cdd7',
-    ink: '#03050e',
-    muted: '#3b4352',
-    pillColor: '#8a5d28',
-    fill: '#cf9e61',
-    fillInk: '#15100a',
-    line: '#03050e',
-    lineInk: '#03050e',
-    navInk: '#03050e',
-    vy: '0.185%',
-    vs: '0.9975',
-    plateUrl: higgsProxy(
-      'hf_20261207_100950_60a756f6-7fc8-4ccd-9cbd-0de684c1e8c1.png',
-      2048
-    ),
-    beforeUrl: higgsProxy(
-      'hf_20261207_170412_91af67a7-5b84-4fc2-9424-430922c7bcd8.png',
-      1920
-    ),
-    videoUrl: coleVideo3,
+    alt: 'Blue Tokai Cold Cream can beside an iced coffee with a sweet cream swirl, ice and vanilla pods',
+    stage: '#bec7d2',
+    ink: '#111824',
+    muted: '#3d4858',
+    pillColor: '#6b4a2e',
+    fill: '#18202d',
+    fillInk: '#f2f5f9',
+    line: '#18202d',
+    lineInk: '#18202d',
+    navInk: '#111824',
+    navFill: '#18202d',
+    navFillInk: '#f2f5f9',
+    glow: 'rgba(255, 255, 255, 0.55)',
+    vy: '0%',
+    vs: '1',
+    plateUrl: creamPlate,
+    beforeUrl: creamFirst,
+    videoUrl: coldVideo2,
     price: 4.75,
     volume: '250 ml · Madagascar Vanilla',
     caffeine: '140 mg',
