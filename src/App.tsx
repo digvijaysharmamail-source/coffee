@@ -30,6 +30,14 @@ const PLATE_GHOST_COUNT = 5;
 const COPY_GHOST_COUNT = 14;
 
 const AUTOPLAY_MS = 4500;
+// Each video pushes in on the product near its end. The clip glides to a
+// stop at this point (in video seconds) so the can stays clear of the
+// headline. Videos play at normal speed, so the slide timer (4.5s) always
+// moves on while the video is still in motion: it never looks frozen.
+const VIDEO_HOLD_S = 5.2;
+// Over this last stretch the playback rate eases down instead of stopping dead
+const VIDEO_EASE_S = 0.6;
+const VIDEO_RATE = 1;
 const STEP_COOLDOWN_MS = 1100;
 const QUEUE_MAX_AGE_MS = 1600;
 const FLIGHT_MS = 1050;
@@ -84,6 +92,9 @@ export default function App() {
   const vidRefs = useRef<(HTMLDivElement | null)[]>([]);
   const preImgRefs = useRef<(HTMLImageElement | null)[]>([]);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  // Low-res canvases that mirror each video, stretched full-width and blurred
+  // behind it, so the smoke and light reach both edges of the screen.
+  const ambientRefs = useRef<(HTMLCanvasElement | null)[]>([]);
   const copyRefs = useRef<(HTMLDivElement | null)[]>([]);
   const cartRef = useRef<HTMLAnchorElement>(null);
   const badgeRef = useRef<HTMLSpanElement>(null);
@@ -217,7 +228,10 @@ export default function App() {
     if (!hero) return;
 
     const W = hero.clientWidth || window.innerWidth;
-    const H = hero.clientHeight || window.innerHeight;
+    // The rounded sections panel overlaps the bottom of the hero (56px, or
+    // 32px on narrow screens), so lay the slide out in the visible part only.
+    const overlap = W <= 820 ? 32 : 56;
+    const H = (hero.clientHeight || window.innerHeight) - overlap;
     const isSm = W <= 820 || H > W;
 
     hero.classList.toggle('sm', isSm);
@@ -325,8 +339,33 @@ export default function App() {
       vid.classList.add('on');
       video.classList.remove('on');
       video.currentTime = 0;
-      video.defaultPlaybackRate = 1.5;
-      video.playbackRate = 1.5;
+      video.defaultPlaybackRate = VIDEO_RATE;
+      video.playbackRate = VIDEO_RATE;
+      video.classList.remove('held');
+
+      // Mirror every decoded frame into the ambient canvas
+      const ambient = ambientRefs.current[idx];
+      const actx = ambient?.getContext('2d');
+      const vcb = video as HTMLVideoElement & {
+        requestVideoFrameCallback?: (cb: () => void) => number;
+      };
+      const paint = () => {
+        if (eng.clipTokens[idx] !== token || !ambient || !actx) return;
+        if (video.readyState >= 2) {
+          actx.drawImage(video, 0, 0, ambient.width, ambient.height);
+        }
+        if (video.paused && video.currentTime > 0) return;
+        if (typeof vcb.requestVideoFrameCallback === 'function') {
+          vcb.requestVideoFrameCallback(paint);
+        } else {
+          requestAnimationFrame(paint);
+        }
+      };
+      if (typeof vcb.requestVideoFrameCallback === 'function') {
+        vcb.requestVideoFrameCallback(paint);
+      } else {
+        requestAnimationFrame(paint);
+      }
 
       const reveal = () => {
         if (eng.clipTokens[idx] === token) {
@@ -353,6 +392,32 @@ export default function App() {
           { once: true }
         );
       }
+
+      // Ease the playback rate down towards the hold point every frame, then
+      // stop and hand over to a slow CSS drift so the picture keeps breathing.
+      let easeRaf = 0;
+      const ease = () => {
+        if (eng.clipTokens[idx] !== token) return;
+        // Once this slide is on its way out, keep it moving at full speed
+        // until it has faded away; only the visible slide ever comes to rest.
+        if (eng.cur !== idx) {
+          video.playbackRate = VIDEO_RATE;
+          return;
+        }
+        const left = VIDEO_HOLD_S - video.currentTime;
+        if (left <= 0.02) {
+          video.pause();
+          video.classList.add('held');
+          return;
+        }
+        if (left < VIDEO_EASE_S && !video.paused) {
+          const k = left / VIDEO_EASE_S; // 1 -> 0
+          video.playbackRate = Math.max(0.12, VIDEO_RATE * k * k * (3 - 2 * k));
+        }
+        easeRaf = requestAnimationFrame(ease);
+      };
+      cancelAnimationFrame(easeRaf);
+      easeRaf = requestAnimationFrame(ease);
 
       video.play().catch(() => {});
     },
@@ -1034,7 +1099,8 @@ export default function App() {
           curVid?.classList.contains('on') &&
           curVideo &&
           curVideo.paused &&
-          !curVideo.ended
+          !curVideo.ended &&
+          curVideo.currentTime < VIDEO_HOLD_S
         ) {
           curVideo.play().catch(() => {});
         }
@@ -1288,6 +1354,7 @@ export default function App() {
           '--lineInk': slide.lineInk,
           '--img': `url("${slide.plateUrl}")`,
           '--glow': slide.glow,
+          ...(slide.frameY ? { '--fy': String(parseFloat(slide.frameY) / 100) } : {}),
         } as CSSProperties;
 
         return (
@@ -1300,6 +1367,15 @@ export default function App() {
             style={slideVars}
             aria-label={slide.name}
           >
+            <canvas
+              className="ambient"
+              aria-hidden="true"
+              width={96}
+              height={54}
+              ref={(el) => {
+                ambientRefs.current[i] = el;
+              }}
+            />
             <div
               className="art"
               ref={(el) => {
@@ -1343,6 +1419,10 @@ export default function App() {
                     }}
                     className="pre"
                     src={slide.beforeUrl}
+                    onLoad={(e) => {
+                      const c = ambientRefs.current[i];
+                      c?.getContext('2d')?.drawImage(e.currentTarget, 0, 0, c.width, c.height);
+                    }}
                     alt=""
                     aria-hidden="true"
                     referrerPolicy="no-referrer"
@@ -1359,7 +1439,7 @@ export default function App() {
                     playsInline
                     disablePictureInPicture
                     crossOrigin="anonymous"
-                    preload={i === 0 ? 'auto' : 'metadata'}
+                    preload="auto"
                   />
                 </div>
                 <i className="seam" aria-hidden="true" />
@@ -1567,7 +1647,7 @@ export default function App() {
           <polyline points="9 18 15 12 9 6" />
         </svg>
       </button>
- 
+
       <div id="dashes" role="tablist" aria-label="Slide selector">
         {SLIDES.map((slide, i) => (
           <button

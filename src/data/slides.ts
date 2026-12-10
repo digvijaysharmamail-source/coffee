@@ -32,6 +32,8 @@ export interface SlideSpec {
   glow: string;
   vy: string;
   vs: string;
+  /** Optional per-slide vertical offset of the video layer (default 7.5%) */
+  frameY?: string;
   /** Still (first video frame, extended to 16:10) shown under/around the video */
   plateUrl: string;
   /** First video frame, shown until the video starts playing */
@@ -98,7 +100,7 @@ export const SLIDES: SlideSpec[] = [
     fill: '#e39b4f',
     fillInk: '#1a0c03',
     line: '#e8a95e',
-    lineInk: '#fff3e6', 
+    lineInk: '#fff3e6',
     navInk: '#fff3e6',
     navFill: '#e39b4f',
     navFillInk: '#1a0c03',
@@ -138,6 +140,8 @@ export const SLIDES: SlideSpec[] = [
     navFill: '#18202d',
     navFillInk: '#f2f5f9',
     glow: 'rgba(255, 255, 255, 0.55)',
+    // this video sits a little lower in frame, so lift it to clear the headline
+    frameY: '7%',
     vy: '0%',
     vs: '1',
     plateUrl: creamPlate,

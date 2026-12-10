@@ -164,6 +164,21 @@ menu {
   z-index: 2;
 }
 
+/* Full-width ambient layer: the live video, stretched edge to edge and
+   blurred, sitting exactly behind the sharp video's vertical band. */
+.ambient {
+  position: absolute;
+  left: -4%;
+  width: 108%;
+  top: calc(var(--oy) + 900 * var(--u) * var(--fy, 0.075));
+  height: calc(810 * var(--u) * var(--frameScale, 0.86));
+  filter: blur(22px) saturate(1.15);
+  opacity: 0.95;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 80%, transparent 100%);
+}
+
 .art {
   position: absolute;
   left: var(--ox);
@@ -201,7 +216,8 @@ menu {
 }
 
 .hero.gx .art::after {
-  --mx: 7%;
+  /* no side shading: the ambient layer carries the picture past the frame */
+  --mx: 0%;
 }
 
 .hero.gy .art::after {
@@ -225,17 +241,17 @@ menu {
      individual scale/translate properties so they combine with the slide
      engine's transform. */
   transform-origin: 50% 0;
-  scale: var(--frameScale, 0.72);
-  translate: 0 var(--frameY, 9%);
+  scale: var(--frameScale, 0.86);
+  translate: 0 calc(var(--fy, 0.075) * 100%);
   /* Feather all four edges into the stage colour so the video never shows
      a hard frame line (this also hides the generator's corner watermark). */
   -webkit-mask-image:
-    linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 6%, #000 78%, transparent 98%);
+    linear-gradient(90deg, transparent 0%, #000 20%, #000 80%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 4%, #000 84%, transparent 99%);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 6%, #000 78%, transparent 98%);
+    linear-gradient(90deg, transparent 0%, #000 20%, #000 80%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 4%, #000 84%, transparent 99%);
   mask-composite: intersect;
 }
 
@@ -317,6 +333,18 @@ menu {
 
 .mv .vid video.on {
   opacity: 1;
+}
+
+/* After the clip glides to a stop, keep a very slow push so it never looks
+   paused. The transition only exists in the held state, so a restart snaps
+   back instantly (hidden behind the first-frame still). */
+.mv .vid video {
+  transform-origin: 50% 40%;
+}
+
+.mv .vid video.held {
+  scale: 1.035;
+  transition: opacity 0.14s ease-out, scale 9s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 .mv i.seam {
@@ -728,8 +756,7 @@ menu {
 #dashes {
   position: absolute;
   left: 50%;
-  /* keep clear of the rounded sections panel that overlaps the hero bottom */
-  top: min(calc(var(--oy) + 843 * var(--u)), calc(100% - 84px));
+  top: calc(var(--oy) + 843 * var(--u));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -2614,7 +2641,7 @@ html.lenis body {
 .tl-bar {
   position: relative;
   display: block;
-  height: 3px; 
+  height: 3px;
   border-radius: 3px;
   background: var(--rule);
   overflow: hidden;
